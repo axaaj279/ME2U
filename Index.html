@@ -1,0 +1,388 @@
+
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ME2U Ai Chat Roleplay Girlfriend · Made by AJ</title>
+<style>
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body {
+    margin: 0; min-height: 100vh; padding: 16px;
+    background: linear-gradient(145deg, #350b60, #8b3aca);
+    color: #351255; font: 16px/1.5 system-ui, sans-serif;
+  }
+  main { max-width: 760px; margin: auto }
+  section, header, details {
+    background: white; border-radius: 20px; padding: 16px; margin-bottom: 14px;
+  }
+  #welcome { max-width: 470px; margin: 8vh auto; padding: 24px }
+  h1, h2, h3 { line-height: 1.2 }
+  h2, h3 { margin-top: 6px }
+  button, input, select { font: inherit; border-radius: 10px; padding: 10px }
+  input, select { width: 100%; border: 1px solid #9874b2; background: white; color: inherit }
+  button { border: 0; background: #65229c; color: white; cursor: pointer; min-height: 44px }
+  label { display: block; margin-bottom: 8px }
+  summary { cursor: pointer; font-weight: 700 }
+  .row { display: flex; flex-wrap: wrap; gap: 8px }
+  .filters, #catalog { display: grid; gap: 8px }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #catalog { grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)) }
+  article, .bubble, #stage { background: #f3e7fc; border-radius: 14px; padding: 12px }
+  .bubble { margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere }
+  .mine { background: #e7d0fa }
+  #messages { max-height: 45vh; overflow-y: auto }
+  #stage { min-height: 115px; display: grid; place-items: center; text-align: center }
+  #libraryList { margin-bottom: 10px }
+  #status { color: #722061 }
+</style>
+</head>
+<body>
+<main>
+  <section id="welcome">
+    <h1>ME2U Ai Chat Roleplay Girlfriend</h1>
+    <p><strong>Made by AJ</strong></p>
+    <p>v0.7.1 · Guest Trial · 18+</p>
+    <form id="gate">
+      <label>Your age
+        <input id="age" type="number" inputmode="numeric" min="1" max="120" required>
+      </label>
+      <p><small>This is an age self-check, not verification. Your age entry is not saved.</small></p>
+      <button type="submit">Try Guest Demo</button>
+      <p id="gateError" role="alert"></p>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header>
+      <h1>ME2U Guest Trial</h1>
+      <p>Made by AJ · v0.7.1</p>
+      <button id="exit" type="button">Exit Guest Demo</button>
+      <p id="status" role="status" hidden></p>
+    </header>
+
+    <details>
+      <summary>Menu</summary>
+      <h2>Library</h2>
+      <p>Chats are saved in this browser only. Anyone using this browser profile can reopen them.</p>
+      <div id="libraryList" class="row"></div>
+      <button id="clear" type="button" hidden>Clear guest history</button>
+    </details>
+
+    <details>
+      <summary>Profile & preferences</summary>
+      <label>Collection <select id="profileFilter"></select></label>
+    </details>
+
+    <details>
+      <summary>Create a character</summary>
+      <form id="create">
+        <label>Name <input name="characterName" maxlength="32" required></label>
+        <label>Character age <input name="characterAge" type="number" min="19" max="120" required></label>
+        <label>Collection <select id="createFilter" name="collection"></select></label>
+        <label>Personality <input name="personality" maxlength="70" required></label>
+        <button type="submit">Create and open chat</button>
+      </form>
+    </details>
+
+    <section>
+      <h2>Home</h2>
+      <div class="filters">
+        <label>Search <input id="search" type="search" placeholder="Name or personality"></label>
+        <label>Collection <select id="homeFilter"></select></label>
+      </div>
+      <p id="count"></p>
+      <div id="catalog"></div>
+    </section>
+
+    <section id="shorts" hidden>
+      <h2 id="shortTitle"></h2>
+      <p>Animated preview · Not a generated video</p>
+      <p id="stage"></p>
+      <div class="row">
+        <button id="replay" type="button">Replay</button>
+        <button id="shortChat" type="button">Open chat</button>
+        <button id="closeShort" type="button">Close</button>
+      </div>
+    </section>
+
+    <section id="chat" hidden>
+      <h2 id="chatTitle"></h2>
+      <p><small>Guest replies are scripted. This page doesn’t upload your chats.</small></p>
+      <div id="messages" role="log" aria-label="Conversation"></div>
+      <form id="chatForm">
+        <label>Message <input id="draft" maxlength="500" autocomplete="off" required></label>
+        <button type="submit">Send</button>
+      </form>
+      <p id="chatStatus" role="status"></p>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const groups = [
+    ['Gay men', 'Adrian Mateo Jonah Elliot Dante Felix Isaac Luca Andre Emil Theo Malik Rafael Owen Hugo Nico Samir Miles Sebastian Gabriel'],
+    ['Lesbian women', 'Robin June Autumn Blair Quinn River Skye Harper Morgan Sage Riley Frankie Kit Dani Parker Cameron Reese Billie Emery Wren'],
+    ['Transgender characters', 'Violet Kai Ash Iris Ezra Lux Nova Julian Oak Serena Micah Briar Celeste Rowan Finch Renée Jules Indigo Mina Arlo'],
+    ['Men', 'Caleb Dev Marcus Leon Tariq Ben Enzo Ari Kieran Alex Daniel Seth Jasper Luis Noah Roman André Max Victor Oscar'],
+    ['Women', 'Amara Jade Sofia Zuri Maya Lena Nia Isabel Rina Tessa Layla Elena Avery Sasha Imani Valentina Noor Carmen Yara Cleo']
+  ];
+  const scenes = [
+    ['Bookshop romantic', 'After-hours bookshop', 'I saved you the window seat.', 'What book should we read together?'],
+    ['Playful gamer', 'Arcade night', 'Player two, you made it!', 'Racing games or co-op?'],
+    ['Warm home cook', 'Dinner for two', 'Can you help me taste this?', 'What’s your comfort food?'],
+    ['Thoughtful photographer', 'Golden hour', 'The light is too good to waste.', 'Where should we take the camera?'],
+    ['Witty café regular', 'Coffee in the rain', 'I ordered coffee. The gossip is up to you.', 'What made you laugh today?'],
+    ['Gentle stargazer', 'Under a clear sky', 'Come outside. The clouds finally cleared.', 'What would you name a constellation?']
+  ];
+  const builtIn = groups.flatMap(([collection, names], g) =>
+    names.split(' ').map((name, i) => {
+      const [style, scene, opener, question] = scenes[(i + g * 2) % scenes.length];
+      return { id: `${g}-${i}`, name, age: 19 + (i * 5 + g * 3) % 24,
+        collection, style, scene, opener, question };
+    })
+  );
+
+  const key = 'me2u-html-guest-library-v1';
+  let custom = [], threads = {}, active = null, preview = null, animation;
+  let storageWarning = '';
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || '{}');
+    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+      if (saved.threads && typeof saved.threads === 'object' && !Array.isArray(saved.threads)) {
+        threads = saved.threads;
+        if (Array.isArray(saved.custom)) custom = saved.custom;
+      } else {
+        threads = saved;
+      }
+    }
+  } catch {
+    storageWarning = 'This browser couldn’t read the saved Library.';
+  }
+
+  const roster = () => [...builtIn, ...custom];
+  const thread = id => Array.isArray(threads[id]) ? threads[id] : [];
+
+  function notice(text) {
+    storageWarning = text;
+    $('status').textContent = text;
+    $('status').hidden = !text;
+    $('chatStatus').textContent = text;
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify({ custom, threads }));
+      notice('');
+    } catch {
+      notice('Changes couldn’t be saved in this browser and may be lost on refresh.');
+    }
+  }
+
+  function node(tag, text) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+
+  function button(text, action) {
+    const el = node('button', text);
+    el.type = 'button';
+    el.addEventListener('click', action);
+    return el;
+  }
+
+  const collections = groups.map(group => group[0]);
+  for (const id of ['homeFilter', 'profileFilter', 'createFilter']) {
+    const options = id === 'createFilter' ? collections : ['All characters', ...collections];
+    for (const option of options) $(id).add(new Option(option, option));
+    if (id !== 'createFilter') {
+      $(id).addEventListener('change', () => {
+        $('homeFilter').value = $('profileFilter').value = $(id).value;
+        renderCatalog();
+      });
+    }
+  }
+
+  function renderCatalog() {
+    const query = $('search').value.trim().toLowerCase();
+    const filter = $('homeFilter').value;
+    const results = roster().filter(c =>
+      (filter === 'All characters' || c.collection === filter) &&
+      `${c.name} ${c.style} ${c.scene}`.toLowerCase().includes(query)
+    );
+    $('count').textContent = `${results.length} ${results.length === 1 ? 'character' : 'characters'} found`;
+    $('catalog').replaceChildren();
+    if (!results.length) {
+      $('catalog').append(button('Clear filters', () => {
+        $('search').value = '';
+        $('homeFilter').value = $('profileFilter').value = 'All characters';
+        renderCatalog();
+      }));
+    }
+    for (const c of results) {
+      const card = node('article', '');
+      const actions = node('div', '');
+      actions.className = 'row';
+      actions.append(button('Chat', () => openChat(c)), button('Short', () => openShort(c)));
+      card.append(node('h3', `${c.name}, ${c.age}`), node('p', c.style), actions);
+      $('catalog').append(card);
+    }
+  }
+
+  function renderLibrary() {
+    const saved = roster().filter(c => thread(c.id).some(m => m?.from === 'you'));
+    $('libraryList').replaceChildren();
+    if (!saved.length) $('libraryList').append(node('p', 'Send a message to save that chat here.'));
+    for (const c of saved) $('libraryList').append(button(`Resume ${c.name}`, () => openChat(c)));
+    $('clear').hidden = !saved.length && !custom.length;
+  }
+
+  function renderChat() {
+    if (!active) return;
+    const messages = $('messages');
+    const entries = thread(active.id);
+    messages.replaceChildren();
+    for (const m of entries.length ? entries : [{ from: 'character', text: active.opener }]) {
+      if (typeof m?.text !== 'string') continue;
+      const mine = m.from === 'you';
+      const bubble = node('p', `${mine ? 'You' : active.name}: ${m.text}`);
+      bubble.className = mine ? 'bubble mine' : 'bubble';
+      messages.append(bubble);
+    }
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function openChat(c) {
+    if (active?.id !== c.id) $('draft').value = '';
+    active = c;
+    $('chatTitle').textContent = `Chat with ${c.name}`;
+    $('chat').hidden = false;
+    renderChat();
+    $('chat').scrollIntoView();
+  }
+
+  function playPreview() {
+    if (!preview) return;
+    animation?.cancel();
+    $('stage').textContent = `${preview.scene} — ${preview.name}: “${preview.opener}”`;
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && $('stage').animate) {
+      animation = $('stage').animate(
+        [{ opacity: .2, transform: 'scale(.96)' }, { opacity: 1, transform: 'scale(1)' }],
+        { duration: 1000, easing: 'ease-out' }
+      );
+    }
+  }
+
+  function openShort(c) {
+    preview = c;
+    $('shortTitle').textContent = `${c.name} · Short`;
+    $('shorts').hidden = false;
+    playPreview();
+    $('shorts').scrollIntoView();
+  }
+
+  $('gate').addEventListener('submit', event => {
+    event.preventDefault();
+    const age = $('age').valueAsNumber;
+    $('gate').reset();
+    if (!Number.isInteger(age) || age < 18 || age > 120) {
+      $('gateError').textContent = 'The Guest Trial is for adults aged 18 and older.';
+      return;
+    }
+    $('gateError').textContent = '';
+    $('welcome').hidden = true;
+    $('app').hidden = false;
+    notice(storageWarning);
+    renderCatalog();
+    renderLibrary();
+  });
+
+  $('chatForm').addEventListener('submit', event => {
+    event.preventDefault();
+    const text = $('draft').value.trim();
+    if (!text || !active) return;
+    const c = active;
+    const previous = thread(c.id);
+    const turns = previous.filter(m => m?.from === 'you').length;
+    const replies = [c.question, `Let’s stay in the scene: ${c.scene}. What happens next?`,
+      'Your turn to set the scene. Where should we go?'];
+    threads[c.id] = [
+      ...(previous.length ? previous : [{ from: 'character', text: c.opener }]),
+      { from: 'you', text },
+      { from: 'character', text: replies[turns % replies.length] }
+    ];
+    $('draft').value = '';
+    save();
+    renderChat();
+    renderLibrary();
+  });
+
+  $('create').addEventListener('submit', event => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get('characterName')).trim();
+    const age = Number(form.get('characterAge'));
+    const style = String(form.get('personality')).trim();
+    const collection = String(form.get('collection'));
+    if (!name || !style || !Number.isInteger(age) || age < 19 || age > 120) return;
+    const c = {
+      id: `custom-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      name, age, style, collection, scene: 'Getting to know each other',
+      opener: `Hey, I’m ${name}. I’m glad we met.`,
+      question: 'What would your ideal evening look like?'
+    };
+    custom.push(c);
+    event.currentTarget.reset();
+    save();
+    renderCatalog();
+    renderLibrary();
+    openChat(c);
+  });
+
+  $('clear').addEventListener('click', () => {
+    if (!confirm('Delete all saved guest chats and custom characters on this browser?')) return;
+    try {
+      localStorage.removeItem(key);
+    } catch {
+      notice('Couldn’t clear saved data. Try clearing this site’s browser data.');
+      return;
+    }
+    custom = [];
+    threads = {};
+    active = preview = null;
+    animation?.cancel();
+    $('draft').value = '';
+    $('chat').hidden = $('shorts').hidden = true;
+    notice('');
+    renderCatalog();
+    renderLibrary();
+  });
+
+  $('exit').addEventListener('click', () => {
+    active = preview = null;
+    animation?.cancel();
+    $('draft').value = '';
+    $('app').hidden = $('chat').hidden = $('shorts').hidden = true;
+    $('welcome').hidden = false;
+    window.scrollTo(0, 0);
+  });
+
+  $('search').addEventListener('input', renderCatalog);
+  $('replay').addEventListener('click', playPreview);
+  $('shortChat').addEventListener('click', () => { if (preview) openChat(preview); });
+  $('closeShort').addEventListener('click', () => {
+    animation?.cancel();
+    preview = null;
+    $('shorts').hidden = true;
+    $('search').focus();
+  });
+})();
+</script>
+</body>
+</html>
+```
